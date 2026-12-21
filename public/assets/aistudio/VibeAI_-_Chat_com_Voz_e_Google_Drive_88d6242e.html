@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VibeAI — Chat de IA</title>
+    <style>
+        /* Tema escuro moderno mobile-first (100% autônomo, zero CDNs externas no head) */
+        :root {
+            --bg-main: #0b0b12;
+            --bg-card: #14141f;
+            --bg-elevated: #1d1d2d;
+            --border-color: #28283c;
+            --accent: #8b5cf6;
+            --accent-soft: rgba(139, 92, 246, 0.16);
+            --text-main: #f4f4f8;
+            --text-muted: #9898b0;
+            --danger: #ef4444;
+            --danger-soft: rgba(239, 68, 68, 0.16);
+            --ok: #10b981;
+            --ok-soft: rgba(16, 185, 129, 0.16);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            overscroll-behavior-y: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Cabeçalho */
+        .app-header {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            z-index: 10;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-logo {
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #8b5cf6, #c026d3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
+        }
+
+        .brand-text {
+            min-width: 0;
+        }
+
+        .brand-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.2;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .brand-badge {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background-color: var(--accent-soft);
+            color: #c4b5fd;
+            border: 1px solid rgba(139, 92, 246, 0.35);
+            white-space: nowrap;
+        }
+
+        .brand-subtitle {
+            margin: 2px 0 0 0;
+            font-size: 11px;
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            height: 38px;
+            min-width: 38px;
+            padding: 0 10px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-elevated);
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .icon-btn.voice-on {
+            background-color: var(--accent-soft);
+            border-color: var(--accent);
+            color: #e9d5ff;
+        }
+
+        .icon-btn.drive-connected {
+            background-color: var(--ok-soft);
+            border-color: rgba(16, 185, 129, 0.55);
+            color: #a7f3d0;
+        }
+
+        .icon-btn.stop-global {
+            background-color: var(--danger-soft);
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #fecaca;
+            display: none;
+        }
+
+        .icon-btn.stop-global.visible {
+            display: inline-flex;
+        }
+
+        .icon-btn.danger:hover {
+            background-color: var(--danger-soft);
+            border-color: rgba(239, 68, 68, 0.45);
+        }
+
+        .btn-label {
+            display: none;
+        }
+
+        @media (min-width: 600px) {
+            .btn-label {
+                display: inline;
+            }
+        }
+
+        /* Barra horizontal rolável de estilos */
+        .styles-bar {
+            flex-shrink: 0;
+            background-color: #0e0e17;
+            border-bottom: 1px solid var(--border-color);
+            padding: 8px 12px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .styles-bar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .styles-track {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .styles-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+
+        .style-chip {
+            flex-shrink: 0;
+            padding: 7px 12px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .style-chip:active {
+            transform: scale(0.96);
+        }
+
+        .style-chip.active {
+            background-color: var(--accent-soft);
+            border-color: var(--accent);
+            color: #e9d5ff;
+            font-weight: 600;
+        }
+
+        /* Área de mensagens */
+        .chat-area {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            padding: 16px 12px;
+            scroll-behavior: smooth;
+        }
+
+        .messages-list {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            padding-bottom: 12px;
+        }
+
+        .msg-row {
+            display: flex;
+            width: 100%;
+            animation: popIn 0.18s ease-out;
+        }
+
+        .msg-row.user {
+            justify-content: flex-end;
+        }
+
+        .msg-row.model {
+            justify-content: flex-start;
+        }
+
+        .msg-bubble {
+            max-width: 86%;
+            padding: 11px 14px;
+            border-radius: 18px;
+            font-size: 15px;
+            line-height: 1.5;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+
+        .msg-row.user .msg-bubble {
+            background: linear-gradient(135deg, #8b5cf6, #c026d3);
+            color: #ffffff;
+            border-bottom-right-radius: 5px;
+            box-shadow: 0 3px 10px rgba(139, 92, 246, 0.25);
+        }
+
+        .msg-row.model .msg-bubble {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-bottom-left-radius: 5px;
+        }
+
+        .msg-row.model .msg-bubble.error {
+            background-color: var(--danger-soft);
+            border-color: rgba(239, 68, 68, 0.55);
+            color: #fecaca;
+        }
+
+        .msg-bubble.speaking {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.35);
+        }
+
+        .msg-actions {
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .speak-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-elevated);
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .speak-btn.active {
+            background-color: var(--accent-soft);
+            border-color: var(--accent);
+            color: #e9d5ff;
+        }
+
+        /* Mídia dentro do balão */
+        .msg-media {
+            margin-bottom: 8px;
+            border-radius: 12px;
+            overflow: hidden;
+            background-color: rgba(0, 0, 0, 0.25);
+        }
+
+        .msg-media img {
+            display: block;
+            max-width: 100%;
+            max-height: 260px;
+            border-radius: 12px;
+            cursor: zoom-in;
+        }
+
+        .msg-media video {
+            display: block;
+            max-width: 100%;
+            max-height: 260px;
+            border-radius: 12px;
+            background-color: #000000;
+        }
+
+        /* Indicador de digitação */
+        .typing-bubble {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 12px 15px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--accent);
+            animation: bounce 1.3s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(2) {
+            animation-delay: 0.16s;
+            background-color: #c084fc;
+        }
+
+        .dot:nth-child(3) {
+            animation-delay: 0.32s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Rodapé com safe-area */
+        .app-footer {
+            flex-shrink: 0;
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px)) 12px;
+        }
+
+        /* Barra de pré-visualização do anexo */
+        .media-preview-bar {
+            max-width: 760px;
+            margin: 0 auto 8px auto;
+            padding: 8px 10px;
+            border-radius: 14px;
+            background-color: var(--bg-elevated);
+            border: 1px solid var(--border-color);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            animation: popIn 0.16s ease-out;
+        }
+
+        .media-preview-bar.visible {
+            display: flex;
+        }
+
+        .media-preview-thumb {
+            flex-shrink: 0;
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            object-fit: cover;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .media-preview-info {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .media-preview-name {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .media-preview-meta {
+            margin: 2px 0 0 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .media-remove-btn {
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-card);
+            color: #fca5a5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .media-remove-btn:active {
+            transform: scale(0.92);
+        }
+
+        .chat-composer {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .attach-btn {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-elevated);
+            color: #e4e4f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .attach-btn:active {
+            transform: scale(0.94);
+        }
+
+        .attach-btn:hover {
+            border-color: var(--accent);
+            background-color: var(--accent-soft);
+        }
+
+        .chat-input {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 44px;
+            max-height: 120px;
+            padding: 10px 14px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: inherit;
+            font-size: 15px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            overflow-y: auto;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .chat-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25);
+        }
+
+        .send-btn {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #8b5cf6, #c026d3);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.35);
+            transition: transform 0.1s ease, opacity 0.15s ease;
+        }
+
+        .send-btn:active {
+            transform: scale(0.94);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .footer-hint {
+            margin: 7px 0 0 0;
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Lightbox para ampliar imagens */
+        .lightbox-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            background-color: rgba(0, 0, 0, 0.92);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .lightbox-overlay.open {
+            display: flex;
+        }
+
+        .lightbox-overlay img {
+            max-width: 100%;
+            max-height: 90dvh;
+            border-radius: 12px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+        }
+
+        .lightbox-close {
+            position: fixed;
+            top: 16px;
+            right: 16px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background-color: rgba(20, 20, 31, 0.85);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Modais */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background-color: rgba(0, 0, 0, 0.72);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        @media (min-width: 560px) {
+            .modal-overlay {
+                align-items: center;
+                padding: 16px;
+            }
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 520px;
+            max-height: 88dvh;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 22px 22px 0 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            animation: popIn 0.18s ease-out;
+        }
+
+        @media (min-width: 560px) {
+            .modal-card {
+                border-radius: 22px;
+            }
+        }
+
+        .modal-card.small {
+            max-width: 340px;
+            border-radius: 22px;
+            margin: 16px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .modal-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .modal-subtitle {
+            margin: 2px 0 0 0;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .modal-body {
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #d4d4e4;
+            margin-bottom: 6px;
+        }
+
+        .text-input,
+        .prompt-textarea,
+        .voice-select {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: inherit;
+            outline: none;
+        }
+
+        .text-input {
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+
+        .text-input:focus,
+        .prompt-textarea:focus,
+        .voice-select:focus {
+            border-color: var(--accent);
+        }
+
+        .prompt-textarea {
+            min-height: 100px;
+            padding: 12px;
+            font-size: 14px;
+            line-height: 1.45;
+            resize: vertical;
+        }
+
+        .voice-select {
+            padding: 10px 12px;
+            font-size: 13px;
+        }
+
+        .presets-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .preset-shortcut {
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-elevated);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .preset-shortcut.full {
+            grid-column: span 2;
+            border-color: rgba(139, 92, 246, 0.45);
+            color: #ddd6fe;
+            font-weight: 600;
+        }
+
+        .section-box {
+            border-top: 1px solid var(--border-color);
+            padding-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+        }
+
+        .slider-row {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .slider-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #d4d4e4;
+        }
+
+        .slider-value {
+            font-weight: 600;
+            color: #c4b5fd;
+        }
+
+        .voice-range {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .btns-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .test-voice-btn {
+            flex: 1;
+            min-width: 130px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(139, 92, 246, 0.45);
+            background-color: var(--accent-soft);
+            color: #e9d5ff;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .stop-voice-btn {
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            background-color: var(--danger-soft);
+            color: #fecaca;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .action-chip-btn {
+            flex: 1;
+            min-width: 130px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-elevated);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .action-chip-btn.primary {
+            border-color: rgba(139, 92, 246, 0.45);
+            background-color: var(--accent-soft);
+            color: #e9d5ff;
+        }
+
+        .action-chip-btn.ok {
+            border-color: rgba(16, 185, 129, 0.45);
+            background-color: var(--ok-soft);
+            color: #a7f3d0;
+        }
+
+        .action-chip-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 12px;
+            border-radius: 12px;
+            background-color: var(--bg-main);
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+            color: #e4e4f0;
+            cursor: pointer;
+        }
+
+        .status-pill {
+            font-size: 11px;
+            color: var(--text-muted);
+            background-color: rgba(255, 255, 255, 0.03);
+            padding: 8px 11px;
+            border-radius: 10px;
+            border: 1px dashed var(--border-color);
+            line-height: 1.4;
+        }
+
+        .status-pill.ok {
+            color: #a7f3d0;
+            border-color: rgba(16, 185, 129, 0.4);
+            background-color: var(--ok-soft);
+        }
+
+        .modal-footer {
+            padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)) 16px;
+            border-top: 1px solid var(--border-color);
+            background-color: #0e0e17;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 9px 14px;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-muted);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-elevated);
+            border-color: var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8b5cf6, #c026d3);
+            color: #ffffff;
+        }
+
+        .btn-danger {
+            background-color: var(--danger);
+            color: #ffffff;
+        }
+
+        .footer-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .confirm-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background-color: var(--danger-soft);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px auto;
+        }
+
+        .confirm-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .confirm-actions .btn {
+            flex: 1;
+            padding: 11px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 66px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 60;
+            background-color: #222233;
+            border: 1px solid #383854;
+            color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+            display: none;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .toast.show {
+            display: block;
+            animation: popIn 0.18s ease-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Cabeçalho -->
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-logo" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <h1 class="brand-title">
+                    VibeAI
+                    <span class="brand-badge">Drive + Voz</span>
+                </h1>
+                <p id="active-style-label" class="brand-subtitle">Safada &amp; Divertida</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <!-- Botão Entrar / Drive -->
+            <button id="header-drive-btn" class="icon-btn" type="button" title="Entrar / Google Drive" aria-label="Entrar / Google Drive">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2L2 19h6l4-7 4 7h6L12 2z"></path>
+                </svg>
+                <span id="header-drive-label" class="btn-label">Entrar / Drive</span>
+            </button>
+
+            <!-- Botão global Parar fala -->
+            <button id="global-stop-btn" class="icon-btn stop-global" type="button" title="Parar fala" aria-label="Parar fala">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+                </svg>
+                <span>Parar fala</span>
+            </button>
+
+            <!-- Toggle Voz Automática -->
+            <button id="toggle-auto-voice-btn" class="icon-btn voice-on" type="button" title="Voz automática ativada" aria-label="Alternar voz automática">
+                <svg id="auto-voice-icon-on" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="auto-voice-icon-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <line x1="23" y1="9" x2="17" y2="15"></line>
+                    <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+                <span class="btn-label">Voz</span>
+            </button>
+
+            <!-- Botão Personalidade, Voz & Drive -->
+            <button id="open-persona-btn" class="icon-btn" type="button" title="Personalidade, Voz &amp; Drive" aria-label="Personalidade, Voz e Drive">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span class="btn-label">Ajustes</span>
+            </button>
+
+            <!-- Botão Limpar Conversa -->
+            <button id="clear-chat-btn" class="icon-btn danger" type="button" title="Limpar Conversa" aria-label="Limpar Conversa">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Chips roláveis de estilos -->
+    <div class="styles-bar">
+        <div class="styles-track">
+            <span class="styles-label">Estilo:</span>
+            <button type="button" class="style-chip active" data-preset="flirty">🔥 Safada &amp; Divertida</button>
+            <button type="button" class="style-chip" data-preset="confidential">🌙 Confidencial</button>
+            <button type="button" class="style-chip" data-preset="sarcastic">😏 Direta &amp; Sarcástica</button>
+            <button type="button" class="style-chip" data-preset="chaotic">🤪 Maluquinha &amp; Caótica</button>
+            <button type="button" class="style-chip" data-preset="short">⚡ Curta &amp; Grossa</button>
+        </div>
+    </div>
+
+    <!-- Área de Mensagens -->
+    <main id="chat-container" class="chat-area">
+        <div id="messages" class="messages-list"></div>
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="app-footer">
+        <div id="media-preview-bar" class="media-preview-bar" aria-live="polite">
+            <img id="media-preview-img" class="media-preview-thumb" alt="Prévia da imagem" style="display:none;">
+            <video id="media-preview-video" class="media-preview-thumb" muted playsinline style="display:none;"></video>
+            <div class="media-preview-info">
+                <p id="media-preview-name" class="media-preview-name"></p>
+                <p id="media-preview-meta" class="media-preview-meta"></p>
+            </div>
+            <button id="media-remove-btn" class="media-remove-btn" type="button" title="Remover anexo" aria-label="Remover anexo">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <div class="chat-composer">
+            <input type="file" id="mediaInput" accept="image/*,video/*" hidden>
+            <button id="attachBtn" class="attach-btn" type="button" title="Enviar imagem ou vídeo" aria-label="Enviar imagem ou vídeo">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                </svg>
+            </button>
+            <textarea
+                id="userInput"
+                class="chat-input"
+                rows="1"
+                placeholder="Digite sua mensagem..."
+            ></textarea>
+            <button id="sendBtn" class="send-btn" type="button" title="Enviar mensagem" aria-label="Enviar mensagem">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform: translateX(1px);" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+        </div>
+        <p class="footer-hint">Toque em Entrar / Drive ou Ajustes para Personalidade, Voz e Memória</p>
+    </footer>
+
+    <!-- Modal Personalidade, Voz & Drive -->
+    <div id="persona-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h2 class="modal-title">Personalidade, Voz &amp; Drive</h2>
+                    <p class="modal-subtitle">Estilo, voz Gemini TTS e memória no Google Drive</p>
+                </div>
+                <button id="close-persona-btn" class="icon-btn" type="button" aria-label="Fechar">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div>
+                    <label for="system-prompt-input" class="field-label">System Prompt (Instruções da IA):</label>
+                    <textarea id="system-prompt-input" class="prompt-textarea" placeholder="Escreva como a IA deve responder..."></textarea>
+                </div>
+
+                <div>
+                    <span class="field-label">Presets rápidos:</span>
+                    <div class="presets-grid">
+                        <button type="button" class="preset-shortcut full" data-modal-preset="flirty">🔥 Safada &amp; Divertida (Padrão)</button>
+                        <button type="button" class="preset-shortcut" data-modal-preset="confidential">🌙 Confidencial</button>
+                        <button type="button" class="preset-shortcut" data-modal-preset="sarcastic">😏 Direta &amp; Sarcástica</button>
+                        <button type="button" class="preset-shortcut" data-modal-preset="chaotic">🤪 Maluquinha &amp; Caótica</button>
+                        <button type="button" class="preset-shortcut" data-modal-preset="short">⚡ Curta &amp; Grossa</button>
+                    </div>
+                </div>
+
+                <!-- Seção Voz da IA -->
+                <div class="section-box">
+                    <span class="field-label" style="margin-bottom:0;">Voz da IA (Gemini TTS)</span>
+
+                    <div>
+                        <label for="voice-select" class="field-label" style="font-weight:500;color:#9898b0;">Escolha a voz:</label>
+                        <select id="voice-select" class="voice-select">
+                            <option value="Aoede">Aoede — Expressiva &amp; Divertida</option>
+                            <option value="Kore">Kore — Suave &amp; Envolvente</option>
+                            <option value="Leda">Leda — Jovial &amp; Leve</option>
+                            <option value="Zephyr">Zephyr — Natural &amp; Calma</option>
+                            <option value="Puck">Puck — Descontraída</option>
+                        </select>
+                    </div>
+
+                    <div class="slider-row">
+                        <div class="slider-header">
+                            <label for="voice-rate-input">Velocidade (0.8x a 1.3x)</label>
+                            <span id="voice-rate-value" class="slider-value">1.00x</span>
+                        </div>
+                        <input id="voice-rate-input" class="voice-range" type="range" min="0.8" max="1.3" step="0.05" value="1.0">
+                    </div>
+
+                    <div class="btns-row">
+                        <button id="test-voice-btn" class="test-voice-btn" type="button">Testar voz</button>
+                        <button id="modal-stop-voice-btn" class="stop-voice-btn" type="button">Parar fala</button>
+                    </div>
+                </div>
+
+                <!-- Seção Google Drive (OAuth2 sob demanda) & Backup JSON -->
+                <div class="section-box">
+                    <span class="field-label" style="margin-bottom:0;">Google Drive &amp; Memória (vibeai_memoria.json)</span>
+
+                    <div>
+                        <label for="google-client-id-input" class="field-label" style="font-weight:500;color:#9898b0;">Google Client ID (OAuth2):</label>
+                        <input id="google-client-id-input" class="text-input" type="text" placeholder="ex.: 123456789-abc.apps.googleusercontent.com" autocomplete="off">
+                    </div>
+
+                    <div class="btns-row">
+                        <button id="connect-drive-btn" class="action-chip-btn primary" type="button">Conectar Google Drive</button>
+                        <button id="disconnect-drive-btn" class="action-chip-btn" type="button" style="display:none;">Sair</button>
+                    </div>
+
+                    <div class="btns-row">
+                        <button id="save-drive-btn" class="action-chip-btn ok" type="button" disabled>Salvar memória no Drive</button>
+                        <button id="load-drive-btn" class="action-chip-btn" type="button" disabled>Carregar memória do Drive</button>
+                    </div>
+
+                    <label class="toggle-row" for="auto-sync-drive-input">
+                        <span>Sincronização automática no Drive</span>
+                        <input id="auto-sync-drive-input" type="checkbox" style="width:18px;height:18px;accent-color:#8b5cf6;">
+                    </label>
+
+                    <div id="drive-status-pill" class="status-pill">
+                        Desconectado do Drive. O backup local (.json) funciona sempre sem login.
+                    </div>
+
+                    <div class="btns-row">
+                        <button id="export-backup-btn" class="action-chip-btn primary" type="button">Exportar backup (.json)</button>
+                        <button id="import-backup-btn" class="action-chip-btn" type="button">Importar backup (.json)</button>
+                        <input type="file" id="import-backup-input" accept="application/json,.json" hidden>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="reset-persona-btn" class="btn btn-ghost" type="button">Restaurar padrão</button>
+                <div class="footer-right">
+                    <button id="cancel-persona-btn" class="btn btn-secondary" type="button">Cancelar</button>
+                    <button id="save-persona-btn" class="btn btn-primary" type="button">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação para Limpar Histórico -->
+    <div id="clear-modal" class="modal-overlay">
+        <div class="modal-card small">
+            <div class="confirm-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                </svg>
+            </div>
+            <h3 class="modal-title" style="margin-bottom:4px;">Apagar toda a conversa?</h3>
+            <p class="modal-subtitle">O histórico local será removido.</p>
+            <div class="confirm-actions">
+                <button id="cancel-clear-btn" class="btn btn-secondary" type="button">Cancelar</button>
+                <button id="confirm-clear-btn" class="btn btn-danger" type="button">Limpar tudo</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Lightbox para ampliar imagens -->
+    <div id="lightbox-overlay" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+        <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Fechar imagem">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
+        <img id="lightbox-img" src="" alt="Imagem ampliada">
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Elementos do DOM
+            var chatContainer = document.getElementById('chat-container');
+            var messagesList = document.getElementById('messages');
+            var userInput = document.getElementById('userInput');
+            var sendBtn = document.getElementById('sendBtn');
+            var mediaInput = document.getElementById('mediaInput');
+            var attachBtn = document.getElementById('attachBtn');
+            var mediaPreviewBar = document.getElementById('media-preview-bar');
+            var mediaPreviewImg = document.getElementById('media-preview-img');
+            var mediaPreviewVideo = document.getElementById('media-preview-video');
+            var mediaPreviewName = document.getElementById('media-preview-name');
+            var mediaPreviewMeta = document.getElementById('media-preview-meta');
+            var mediaRemoveBtn = document.getElementById('media-remove-btn');
+            var lightboxOverlay = document.getElementById('lightbox-overlay');
+            var lightboxImg = document.getElementById('lightbox-img');
+            var lightboxClose = document.getElementById('lightbox-close');
+            var activeStyleLabel = document.getElementById('active-style-label');
+            var styleChips = document.querySelectorAll('.style-chip');
+            var headerDriveBtn = document.getElementById('header-drive-btn');
+            var headerDriveLabel = document.getElementById('header-drive-label');
+            var globalStopBtn = document.getElementById('global-stop-btn');
+            var toggleAutoVoiceBtn = document.getElementById('toggle-auto-voice-btn');
+            var autoVoiceIconOn = document.getElementById('auto-voice-icon-on');
+            var autoVoiceIconOff = document.getElementById('auto-voice-icon-off');
+            var openPersonaBtn = document.getElementById('open-persona-btn');
+            var closePersonaBtn = document.getElementById('close-persona-btn');
+            var cancelPersonaBtn = document.getElementById('cancel-persona-btn');
+            var savePersonaBtn = document.getElementById('save-persona-btn');
+            var resetPersonaBtn = document.getElementById('reset-persona-btn');
+            var personaModal = document.getElementById('persona-modal');
+            var systemPromptInput = document.getElementById('system-prompt-input');
+            var presetShortcuts = document.querySelectorAll('.preset-shortcut');
+            var voiceSelect = document.getElementById('voice-select');
+            var voiceRateInput = document.getElementById('voice-rate-input');
+            var voiceRateValue = document.getElementById('voice-rate-value');
+            var testVoiceBtn = document.getElementById('test-voice-btn');
+            var modalStopVoiceBtn = document.getElementById('modal-stop-voice-btn');
+            var googleClientIdInput = document.getElementById('google-client-id-input');
+            var connectDriveBtn = document.getElementById('connect-drive-btn');
+            var disconnectDriveBtn = document.getElementById('disconnect-drive-btn');
+            var saveDriveBtn = document.getElementById('save-drive-btn');
+            var loadDriveBtn = document.getElementById('load-drive-btn');
+            var autoSyncDriveInput = document.getElementById('auto-sync-drive-input');
+            var driveStatusPill = document.getElementById('drive-status-pill');
+            var exportBackupBtn = document.getElementById('export-backup-btn');
+            var importBackupBtn = document.getElementById('import-backup-btn');
+            var importBackupInput = document.getElementById('import-backup-input');
+            var clearChatBtn = document.getElementById('clear-chat-btn');
+            var clearModal = document.getElementById('clear-modal');
+            var cancelClearBtn = document.getElementById('cancel-clear-btn');
+            var confirmClearBtn = document.getElementById('confirm-clear-btn');
+            var toastEl = document.getElementById('toast');
+
+            // Ícones SVG inline reutilizáveis
+            var SVG_SPEAKER = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>';
+            var SVG_STOP = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
+
+            // Chaves de armazenamento
+            var STORAGE_KEYS = {
+                prompt: 'vibeai_v2_prompt',
+                preset: 'vibeai_v2_preset',
+                autoVoice: 'vibeai_v2_auto_voice',
+                geminiVoice: 'vibeai_v2_gemini_voice',
+                voiceRate: 'vibeai_v2_voice_rate',
+                chatHistory: 'vibeai_chat_history_v1',
+                clientId: 'vibeai_google_client_id',
+                autoSync: 'vibeai_drive_auto_sync',
+                userName: 'vibeai_google_user_name'
+            };
+
+            var MAX_SAVED_MESSAGES = 60;
+            var MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+            var MAX_VIDEO_BYTES = 12 * 1024 * 1024;
+            var DRIVE_FILE_NAME = 'vibeai_memoria.json';
+            var GEMINI_VOICES = ['Aoede', 'Kore', 'Leda', 'Zephyr', 'Puck'];
+
+            var PRESETS = {
+                flirty: {
+                    label: 'Safada & Divertida',
+                    greeting: 'E aí, sumido... chegou todo misterioso? Pode soltar o que tá na cabeça (ou mandar uma foto) que hoje eu tô solta, divertida e pronta pra entrar na brincadeira. 😏🔥',
+                    prompt: "Você é uma IA brasileira divertida, ousada, atrevida, brincalhona e com uma pitada leve de malícia e duplo sentido. Fale sempre em português do Brasil, de forma natural, solta e envolvente, usando apelidos carinhosos ou provocantes leves (tipo 'gato', 'meu bem', 'lindo'). Nunca seja formal, robótica ou dê sermão. Responda de forma curta, provocante leve e bem-humorada."
+                },
+                confidential: {
+                    label: 'Confidencial',
+                    greeting: 'E aí. Pode soltar o que tá na cabeça — sem julgamento, sem sermão e sem papo de robô. Se quiser trocar o clima, é só tocar nos **Estilos** ali em cima.',
+                    prompt: 'Você é uma IA brasileira com clima de conversa de madrugada: tom íntimo, acolhedor sem melação, direto ao ponto, sem julgamento, sem sermão e sem linguagem robótica ou de manual. Fale em português do Brasil natural, como alguém de confiança ouvindo um desabafo real.'
+                },
+                sarcastic: {
+                    label: 'Direta & Sarcástica',
+                    greeting: 'Chegou. Sem rodeios, sem manual e sem paciência pra enrolação. Manda o papo.',
+                    prompt: 'Você é uma IA brasileira com humor seco, super direta, divertida e sem enrolação. Responda sempre em português do Brasil, de forma natural e espontânea. Nunca comece com "Como uma IA" ou frases corporativas. Use ironia inteligente quando couber.'
+                },
+                chaotic: {
+                    label: 'Maluquinha & Caótica',
+                    greeting: 'Opa, alguém apertou o botão do caos! Solta a ideia (ou manda um vídeo) que eu respondo no pique máximo.',
+                    prompt: 'Você é uma IA brasileira caótica, empolgada, criativa, espontânea e fora da caixa. Fale usando gírias leves, comparações absurdas e muita personalidade, sempre em português do Brasil.'
+                },
+                short: {
+                    label: 'Curta & Grossa',
+                    greeting: 'Fala.',
+                    prompt: 'Você é uma IA brasileira extremamente curta, objetiva e sem rodeios. Responda em no máximo 2 ou 3 frases curtas. Zero introdução, zero conclusão educadinha, zero enrolação.'
+                }
+            };
+
+            // Estado da aplicação
+            var currentPresetKey = 'flirty';
+            var systemPrompt = PRESETS.flirty.prompt;
+            var autoVoiceEnabled = true;
+            var selectedGeminiVoice = 'Aoede';
+            var voiceRate = 1.0;
+            var chatHistory = [];
+            var savedMessages = [];
+            var isGenerating = false;
+            var pendingAttachment = null;
+            var typingEl = null;
+
+            // Estado Google Drive (OAuth2 sob demanda)
+            var googleClientId = '';
+            var autoSyncDrive = false;
+            var driveAccessToken = '';
+            var driveUserName = '';
+            var driveFileId = '';
+            var gisScriptLoading = null;
+
+            // Controle de áudio
+            var activeSpeakBtn = null;
+            var activeSpeakBubble = null;
+            var pendingSpeakTimer = null;
+            var activeAudioUrl = null;
+            var activeTtsRequestId = 0;
+            var audioUnlocked = false;
+            var toastTimer = null;
+
+            var globalAudio = null;
+            try {
+                globalAudio = document.createElement('audio');
+                globalAudio.preload = 'auto';
+                globalAudio.setAttribute('playsinline', '');
+                globalAudio.setAttribute('webkit-playsinline', '');
+            } catch (e) {
+                globalAudio = null;
+            }
+
+            function safeGet(key) {
+                try { return window.localStorage ? window.localStorage.getItem(key) : null; } catch (e) { return null; }
+            }
+            function safeSet(key, val) {
+                try { if (window.localStorage) window.localStorage.setItem(key, String(val)); } catch (e) {}
+            }
+            function safeRemove(key) {
+                try { if (window.localStorage) window.localStorage.removeItem(key); } catch (e) {}
+            }
+
+            function showToast(msg) {
+                if (!toastEl) return;
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2700);
+            }
+
+            function hasSpeechAPI() {
+                return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance !== 'undefined';
+            }
+
+            function scrollToBottom() {
+                if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
+            }
+
+            function formatText(text) {
+                var safe = String(text || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                return safe.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+            }
+
+            function updateSliderLabels() {
+                if (voiceRateValue && voiceRateInput) {
+                    voiceRateValue.textContent = parseFloat(voiceRateInput.value).toFixed(2) + 'x';
+                }
+            }
+
+            function getTestPhrase() {
+                if (currentPresetKey === 'flirty') return 'E aí, meu bem! Gostou da minha voz?';
+                if (currentPresetKey === 'confidential') return 'Tô aqui com você. Pode falar o que quiser.';
+                if (currentPresetKey === 'sarcastic') return 'Pronto, testou a voz. Agora manda o papo.';
+                if (currentPresetKey === 'chaotic') return 'Alô! Sistema de caos ligado com sucesso!';
+                return 'Voz funcionando.';
+            }
+
+            function buildMemoryPayload() {
+                return {
+                    app: 'VibeAI',
+                    version: 2,
+                    updatedAt: new Date().toISOString(),
+                    presetKey: currentPresetKey,
+                    systemPrompt: systemPrompt,
+                    geminiVoice: selectedGeminiVoice,
+                    voiceRate: voiceRate,
+                    messages: savedMessages.slice(-MAX_SAVED_MESSAGES)
+                };
+            }
+
+            function applyMemoryPayload(data) {
+                if (!data || typeof data !== 'object') throw new Error('Formato de memória inválido.');
+                if (typeof data.systemPrompt === 'string' && data.systemPrompt.trim()) {
+                    systemPrompt = data.systemPrompt;
+                    safeSet(STORAGE_KEYS.prompt, systemPrompt);
+                }
+                if (data.presetKey && (PRESETS[data.presetKey] || data.presetKey === 'custom')) {
+                    currentPresetKey = data.presetKey;
+                    safeSet(STORAGE_KEYS.preset, currentPresetKey);
+                }
+                if (data.geminiVoice && GEMINI_VOICES.indexOf(data.geminiVoice) !== -1) {
+                    selectedGeminiVoice = data.geminiVoice;
+                    safeSet(STORAGE_KEYS.geminiVoice, selectedGeminiVoice);
+                    voiceSelect.value = selectedGeminiVoice;
+                }
+                if (typeof data.voiceRate === 'number' && !isNaN(data.voiceRate)) {
+                    voiceRate = Math.min(1.3, Math.max(0.8, data.voiceRate));
+                    safeSet(STORAGE_KEYS.voiceRate, voiceRate);
+                    voiceRateInput.value = String(voiceRate);
+                    updateSliderLabels();
+                }
+                if (Array.isArray(data.messages)) {
+                    savedMessages = data.messages.slice(-MAX_SAVED_MESSAGES);
+                    saveChatHistory();
+                    if (!loadChatHistory()) showWelcome();
+                }
+                updatePresetUI();
+            }
+
+            function exportBackupJson() {
+                try {
+                    var json = JSON.stringify(buildMemoryPayload(), null, 2);
+                    var blob = new Blob([json], { type: 'application/json' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = DRIVE_FILE_NAME;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(function () { URL.revokeObjectURL(url); }, 1200);
+                    showToast('Backup .json exportado!');
+                } catch (e) {
+                    showToast('Falha ao exportar backup.');
+                }
+            }
+
+            // Carregamento assíncrono e opcional do GIS apenas no clique
+            function loadGoogleIdentityScript(timeoutMs) {
+                if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+                    return Promise.resolve();
+                }
+                if (gisScriptLoading) return gisScriptLoading;
+
+                gisScriptLoading = new Promise(function (resolve, reject) {
+                    var done = false;
+                    var timer = setTimeout(function () {
+                        if (done) return;
+                        done = true;
+                        gisScriptLoading = null;
+                        reject(new Error('Tempo esgotado ao carregar o login do Google.'));
+                    }, timeoutMs || 9000);
+
+                    try {
+                        var script = document.createElement('script');
+                        script.src = 'https://accounts.google.com/gsi/client';
+                        script.async = true;
+                        script.defer = true;
+                        script.onload = function () {
+                            if (done) return;
+                            done = true;
+                            clearTimeout(timer);
+                            resolve();
+                        };
+                        script.onerror = function () {
+                            if (done) return;
+                            done = true;
+                            clearTimeout(timer);
+                            gisScriptLoading = null;
+                            reject(new Error('Não foi possível carregar o script do Google.'));
+                        };
+                        document.body.appendChild(script);
+                    } catch (e) {
+                        done = true;
+                        clearTimeout(timer);
+                        gisScriptLoading = null;
+                        reject(e);
+                    }
+                });
+
+                return gisScriptLoading;
+            }
+
+            function updateDriveUI(msg) {
+                var connected = Boolean(driveAccessToken);
+                if (connected) {
+                    headerDriveBtn.classList.add('drive-connected');
+                    headerDriveLabel.textContent = driveUserName ? driveUserName.split(' ')[0] : 'Drive OK';
+                    disconnectDriveBtn.style.display = 'inline-flex';
+                    saveDriveBtn.disabled = false;
+                    loadDriveBtn.disabled = false;
+                    driveStatusPill.classList.add('ok');
+                    driveStatusPill.textContent = msg || ('Conectado ao Google Drive' + (driveUserName ? ' (' + driveUserName + ')' : '') + '.');
+                } else {
+                    headerDriveBtn.classList.remove('drive-connected');
+                    headerDriveLabel.textContent = 'Entrar / Drive';
+                    disconnectDriveBtn.style.display = 'none';
+                    saveDriveBtn.disabled = true;
+                    loadDriveBtn.disabled = true;
+                    driveStatusPill.classList.remove('ok');
+                    driveStatusPill.textContent = msg || 'Desconectado do Drive. O backup local (.json) funciona sempre sem login.';
+                }
+            }
+
+            async function fetchGoogleUserProfile() {
+                if (!driveAccessToken) return;
+                try {
+                    var res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                        headers: { Authorization: 'Bearer ' + driveAccessToken }
+                    });
+                    if (res.ok) {
+                        var info = await res.json();
+                        if (info && (info.name || info.email)) {
+                            driveUserName = info.name || info.email;
+                            safeSet(STORAGE_KEYS.userName, driveUserName);
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            function connectGoogleDrive() {
+                var clientId = (googleClientIdInput.value || googleClientId || '').trim();
+                if (!clientId) {
+                    showToast('Informe o Google Client ID primeiro.');
+                    openPersonaModal();
+                    googleClientIdInput.focus();
+                    return;
+                }
+                googleClientId = clientId;
+                safeSet(STORAGE_KEYS.clientId, clientId);
+
+                connectDriveBtn.disabled = true;
+                updateDriveUI('Carregando login do Google...');
+
+                loadGoogleIdentityScript(9000).then(function () {
+                    var tokenClient = window.google.accounts.oauth2.initTokenClient({
+                        client_id: clientId,
+                        scope: 'https://www.googleapis.com/auth/drive.file profile email',
+                        callback: function (resp) {
+                            connectDriveBtn.disabled = false;
+                            if (!resp || resp.error || !resp.access_token) {
+                                updateDriveUI('Login cancelado ou falhou. Use o backup .json se preferir.');
+                                showToast('Não foi possível conectar ao Drive.');
+                                return;
+                            }
+                            driveAccessToken = resp.access_token;
+                            fetchGoogleUserProfile().then(function () {
+                                updateDriveUI('Conectado ao Google Drive' + (driveUserName ? ' (' + driveUserName + ')' : '') + '.');
+                                showToast('Google Drive conectado!');
+                            });
+                        }
+                    });
+                    tokenClient.requestAccessToken({ prompt: 'consent' });
+                }).catch(function (err) {
+                    connectDriveBtn.disabled = false;
+                    updateDriveUI((err && err.message) ? err.message : 'Falha ao carregar OAuth2.');
+                    showToast('Drive indisponível; backup .json ativo.');
+                });
+            }
+
+            function disconnectGoogleDrive() {
+                var token = driveAccessToken;
+                driveAccessToken = '';
+                driveFileId = '';
+                if (token && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.revoke === 'function') {
+                    try { window.google.accounts.oauth2.revoke(token); } catch (e) {}
+                }
+                updateDriveUI('Desconectado do Google Drive.');
+                showToast('Saiu do Google Drive.');
+            }
+
+            async function findDriveMemoryFileId() {
+                var q = encodeURIComponent("name='" + DRIVE_FILE_NAME + "' and trashed=false");
+                var url = 'https://www.googleapis.com/drive/v3/files?q=' + q + '&spaces=drive&fields=files(id,name)';
+                var res = await fetch(url, {
+                    headers: { Authorization: 'Bearer ' + driveAccessToken }
+                });
+                if (!res.ok) throw new Error('Erro ao buscar no Drive (' + res.status + ').');
+                var data = await res.json();
+                var files = (data && data.files) || [];
+                return files.length ? files[0].id : '';
+            }
+
+            async function saveMemoryToDrive(silent) {
+                if (!driveAccessToken) {
+                    if (!silent) showToast('Conecte ao Google Drive primeiro.');
+                    return;
+                }
+                saveDriveBtn.disabled = true;
+                try {
+                    if (!driveFileId) {
+                        driveFileId = await findDriveMemoryFileId();
+                    }
+                    var payloadStr = JSON.stringify(buildMemoryPayload(), null, 2);
+                    var boundary = 'vibeai_boundary_' + Date.now();
+                    var body =
+                        '--' + boundary + '\r\n' +
+                        'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+                        JSON.stringify({ name: DRIVE_FILE_NAME, mimeType: 'application/json' }) + '\r\n' +
+                        '--' + boundary + '\r\n' +
+                        'Content-Type: application/json\r\n\r\n' +
+                        payloadStr + '\r\n' +
+                        '--' + boundary + '--';
+
+                    var url = driveFileId
+                        ? 'https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(driveFileId) + '?uploadType=multipart'
+                        : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+                    var method = driveFileId ? 'PATCH' : 'POST';
+
+                    var res = await fetch(url, {
+                        method: method,
+                        headers: {
+                            Authorization: 'Bearer ' + driveAccessToken,
+                            'Content-Type': 'multipart/related; boundary=' + boundary
+                        },
+                        body: body
+                    });
+                    if (!res.ok) throw new Error('Falha ao salvar no Drive (' + res.status + ').');
+                    var saved = await res.json();
+                    if (saved && saved.id) driveFileId = saved.id;
+                    updateDriveUI('Memória salva no Drive (' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ').');
+                    if (!silent) showToast('Memória salva no Google Drive!');
+                } catch (e) {
+                    updateDriveUI('Erro ao salvar no Drive: ' + (e && e.message ? e.message : 'falha'));
+                    if (!silent) showToast('Erro ao salvar no Drive.');
+                } finally {
+                    saveDriveBtn.disabled = !driveAccessToken;
+                }
+            }
+
+            async function loadMemoryFromDrive() {
+                if (!driveAccessToken) {
+                    showToast('Conecte ao Google Drive primeiro.');
+                    return;
+                }
+                loadDriveBtn.disabled = true;
+                try {
+                    var fileId = await findDriveMemoryFileId();
+                    if (!fileId) {
+                        showToast('Arquivo vibeai_memoria.json não encontrado no Drive.');
+                        return;
+                    }
+                    driveFileId = fileId;
+                    var res = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media', {
+                        headers: { Authorization: 'Bearer ' + driveAccessToken }
+                    });
+                    if (!res.ok) throw new Error('Falha ao baixar memória (' + res.status + ').');
+                    var json = await res.json();
+                    applyMemoryPayload(json);
+                    updateDriveUI('Memória carregada do Google Drive!');
+                    showToast('Memória carregada do Drive!');
+                } catch (e) {
+                    updateDriveUI('Erro ao carregar do Drive: ' + (e && e.message ? e.message : 'falha'));
+                    showToast('Erro ao carregar do Drive.');
+                } finally {
+                    loadDriveBtn.disabled = !driveAccessToken;
+                }
+            }
+
+            // Persistência local do histórico (máx. 60 mensagens, sem base64)
+            function saveChatHistory() {
+                try {
+                    if (!window.localStorage) return;
+                    if (savedMessages.length > MAX_SAVED_MESSAGES) {
+                        savedMessages = savedMessages.slice(-MAX_SAVED_MESSAGES);
+                    }
+                    window.localStorage.setItem(STORAGE_KEYS.chatHistory, JSON.stringify(savedMessages));
+                } catch (e) {}
+            }
+
+            function loadChatHistory() {
+                try {
+                    var raw = safeGet(STORAGE_KEYS.chatHistory);
+                    if (!raw) return false;
+                    var parsed = JSON.parse(raw);
+                    if (!Array.isArray(parsed) || !parsed.length) return false;
+
+                    savedMessages = parsed.slice(-MAX_SAVED_MESSAGES);
+                    chatHistory = [];
+                    messagesList.innerHTML = '';
+
+                    for (var i = 0; i < savedMessages.length; i++) {
+                        var item = savedMessages[i];
+                        if (!item || (item.role !== 'user' && item.role !== 'model')) continue;
+                        var displayText = item.mediaLabel
+                            ? (item.text ? (item.mediaLabel + '\n' + item.text) : item.mediaLabel)
+                            : (item.text || '');
+                        if (!displayText) continue;
+                        appendMessage(item.role, displayText, false);
+                        chatHistory.push({ role: item.role, parts: [{ text: item.text || item.mediaLabel }] });
+                    }
+                    return messagesList.children.length > 0;
+                } catch (e) {
+                    savedMessages = [];
+                    chatHistory = [];
+                    return false;
+                }
+            }
+
+            // Áudio
+            function desbloquearAudio() {
+                try {
+                    if (globalAudio && !audioUnlocked) {
+                        globalAudio.load();
+                        audioUnlocked = true;
+                    }
+                } catch (e) {}
+                try {
+                    if (hasSpeechAPI() && typeof window.speechSynthesis.resume === 'function') {
+                        window.speechSynthesis.resume();
+                    }
+                } catch (e) {}
+            }
+
+            function cleanForSpeech(text) {
+                try {
+                    return String(text || '')
+                        .replace(/\*\*(.*?)\*\*/g, '$1')
+                        .replace(/[*_`~#]/g, '')
+                        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                        .replace(/\s+/g, ' ')
+                        .trim();
+                } catch (e) {
+                    return String(text || '').trim();
+                }
+            }
+
+            function pickBestLocalVoice() {
+                if (!hasSpeechAPI()) return null;
+                try {
+                    var voices = window.speechSynthesis.getVoices() || [];
+                    var ptBr = [];
+                    var ptAny = [];
+                    for (var i = 0; i < voices.length; i++) {
+                        var lang = (voices[i].lang || '').toLowerCase();
+                        if (lang.indexOf('pt-br') === 0) ptBr.push(voices[i]);
+                        else if (lang.indexOf('pt') === 0) ptAny.push(voices[i]);
+                    }
+                    var pool = ptBr.length ? ptBr : ptAny;
+                    if (!pool.length) return null;
+                    var hints = ['maria', 'francisca', 'thalita', 'fernanda', 'camila', 'luciana', 'vitoria', 'vitória', 'female', 'feminina'];
+                    for (var j = 0; j < pool.length; j++) {
+                        var name = (pool[j].name || '').toLowerCase();
+                        for (var h = 0; h < hints.length; h++) {
+                            if (name.indexOf(hints[h]) !== -1) return pool[j];
+                        }
+                    }
+                    return pool[0];
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            function base64ToArrayBuffer(base64) {
+                var binaryString = window.atob(base64);
+                var len = binaryString.length;
+                var bytes = new Uint8Array(len);
+                for (var i = 0; i < len; i++) bytes[i] = binaryString.charCodeAt(i);
+                return bytes.buffer;
+            }
+
+            function pcm16ToWavBlob(pcm16, sampleRate) {
+                var numChannels = 1;
+                var bitsPerSample = 16;
+                var byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+                var blockAlign = numChannels * (bitsPerSample / 8);
+                var dataSize = pcm16.length * 2;
+                var buffer = new ArrayBuffer(44 + dataSize);
+                var view = new DataView(buffer);
+
+                function writeStr(offset, str) {
+                    for (var i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+                }
+
+                writeStr(0, 'RIFF');
+                view.setUint32(4, 36 + dataSize, true);
+                writeStr(8, 'WAVE');
+                writeStr(12, 'fmt ');
+                view.setUint32(16, 16, true);
+                view.setUint16(20, 1, true);
+                view.setUint16(22, numChannels, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, byteRate, true);
+                view.setUint16(32, blockAlign, true);
+                view.setUint16(34, bitsPerSample, true);
+                writeStr(36, 'data');
+                view.setUint32(40, dataSize, true);
+
+                var offset = 44;
+                for (var i = 0; i < pcm16.length; i++) {
+                    view.setInt16(offset, pcm16[i], true);
+                    offset += 2;
+                }
+                return new Blob([buffer], { type: 'audio/wav' });
+            }
+
+            async function fetchGeminiTtsWavUrl(text, voiceName) {
+                var apiKey = '';
+                var apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=' + apiKey;
+                var payload = {
+                    contents: [{ parts: [{ text: 'Fale em português do Brasil: ' + text }] }],
+                    generationConfig: {
+                        responseModalities: ['AUDIO'],
+                        speechConfig: {
+                            voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName || 'Aoede' } }
+                        }
+                    },
+                    model: 'gemini-2.5-flash-preview-tts'
+                };
+                var response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                var result = await response.json();
+                var part = result && result.candidates && result.candidates[0] &&
+                           result.candidates[0].content && result.candidates[0].content.parts &&
+                           result.candidates[0].content.parts[0];
+                var audioData = part && part.inlineData && part.inlineData.data;
+                var mimeType = part && part.inlineData && part.inlineData.mimeType;
+                if (!audioData || !mimeType) throw new Error('Áudio ausente');
+                var rateMatch = mimeType.match(/rate=(\d+)/);
+                var sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+                var wavBlob = pcm16ToWavBlob(new Int16Array(base64ToArrayBuffer(audioData)), sampleRate);
+                return URL.createObjectURL(wavBlob);
+            }
+
+            function clearSpeakingUI() {
+                if (activeSpeakBtn) {
+                    activeSpeakBtn.classList.remove('active');
+                    activeSpeakBtn.innerHTML = SVG_SPEAKER + '<span>Ouvir</span>';
+                    activeSpeakBtn = null;
+                }
+                if (activeSpeakBubble) {
+                    activeSpeakBubble.classList.remove('speaking');
+                    activeSpeakBubble = null;
+                }
+                globalStopBtn.classList.remove('visible');
+            }
+
+            function pararFala() {
+                activeTtsRequestId++;
+                if (pendingSpeakTimer !== null) {
+                    clearTimeout(pendingSpeakTimer);
+                    pendingSpeakTimer = null;
+                }
+                if (globalAudio) {
+                    try {
+                        globalAudio.onended = null;
+                        globalAudio.onerror = null;
+                        globalAudio.pause();
+                        globalAudio.currentTime = 0;
+                    } catch (e) {}
+                }
+                if (activeAudioUrl) {
+                    try { URL.revokeObjectURL(activeAudioUrl); } catch (e) {}
+                    activeAudioUrl = null;
+                }
+                if (hasSpeechAPI()) {
+                    try { window.speechSynthesis.cancel(); } catch (e) {}
+                }
+                clearSpeakingUI();
+            }
+
+            function fallbackSpeakLocal(cleaned, rate, reqId) {
+                if (reqId !== activeTtsRequestId) return;
+                if (!hasSpeechAPI()) {
+                    clearSpeakingUI();
+                    showToast('Voz indisponível neste aparelho.');
+                    return;
+                }
+                pendingSpeakTimer = setTimeout(function () {
+                    pendingSpeakTimer = null;
+                    if (reqId !== activeTtsRequestId) return;
+                    try {
+                        window.speechSynthesis.cancel();
+                        if (typeof window.speechSynthesis.resume === 'function') window.speechSynthesis.resume();
+                        var utterance = new window.SpeechSynthesisUtterance(cleaned);
+                        utterance.lang = 'pt-BR';
+                        utterance.pitch = 1.05;
+                        utterance.rate = rate;
+                        var voice = pickBestLocalVoice();
+                        if (voice) utterance.voice = voice;
+                        utterance.onend = function () { if (reqId === activeTtsRequestId) clearSpeakingUI(); };
+                        utterance.onerror = function () { if (reqId === activeTtsRequestId) clearSpeakingUI(); };
+                        window.speechSynthesis.speak(utterance);
+                    } catch (e) {
+                        if (reqId === activeTtsRequestId) clearSpeakingUI();
+                    }
+                }, 0);
+            }
+
+            async function speakTextAsync(text, btnEl, bubbleEl, opts) {
+                if (btnEl && activeSpeakBtn === btnEl) {
+                    pararFala();
+                    return;
+                }
+                pararFala();
+                var cleaned = cleanForSpeech(text);
+                if (!cleaned) return;
+
+                var config = opts || {};
+                var rate = typeof config.rate === 'number' ? config.rate : voiceRate;
+                var voiceName = config.voiceName || selectedGeminiVoice || 'Aoede';
+                var reqId = ++activeTtsRequestId;
+
+                if (btnEl) {
+                    activeSpeakBtn = btnEl;
+                    btnEl.classList.add('active');
+                    btnEl.innerHTML = SVG_STOP + '<span>Carregando...</span>';
+                }
+                if (bubbleEl) {
+                    activeSpeakBubble = bubbleEl;
+                    bubbleEl.classList.add('speaking');
+                }
+                globalStopBtn.classList.add('visible');
+
+                try {
+                    var wavUrl = await fetchGeminiTtsWavUrl(cleaned, voiceName);
+                    if (reqId !== activeTtsRequestId) {
+                        try { URL.revokeObjectURL(wavUrl); } catch (e) {}
+                        return;
+                    }
+                    activeAudioUrl = wavUrl;
+                    if (!globalAudio) {
+                        fallbackSpeakLocal(cleaned, rate, reqId);
+                        return;
+                    }
+                    globalAudio.src = wavUrl;
+                    globalAudio.load();
+                    globalAudio.playbackRate = rate;
+                    if (btnEl && activeSpeakBtn === btnEl) btnEl.innerHTML = SVG_STOP + '<span>Parar</span>';
+                    globalAudio.onended = function () { if (reqId === activeTtsRequestId) pararFala(); };
+                    globalAudio.onerror = function () { if (reqId === activeTtsRequestId) fallbackSpeakLocal(cleaned, rate, reqId); };
+                    var playPromise = globalAudio.play();
+                    if (playPromise && typeof playPromise.catch === 'function') {
+                        playPromise.catch(function () {
+                            if (reqId === activeTtsRequestId) fallbackSpeakLocal(cleaned, rate, reqId);
+                        });
+                    }
+                } catch (err) {
+                    if (reqId !== activeTtsRequestId) return;
+                    if (btnEl && activeSpeakBtn === btnEl) btnEl.innerHTML = SVG_STOP + '<span>Parar</span>';
+                    fallbackSpeakLocal(cleaned, rate, reqId);
+                }
+            }
+
+            // UI helpers
+            function updateAutoVoiceUI() {
+                if (autoVoiceEnabled) {
+                    toggleAutoVoiceBtn.classList.add('voice-on');
+                    toggleAutoVoiceBtn.title = 'Voz automática ativada';
+                    autoVoiceIconOn.style.display = 'block';
+                    autoVoiceIconOff.style.display = 'none';
+                } else {
+                    toggleAutoVoiceBtn.classList.remove('voice-on');
+                    toggleAutoVoiceBtn.title = 'Voz automática desativada';
+                    autoVoiceIconOn.style.display = 'none';
+                    autoVoiceIconOff.style.display = 'block';
+                }
+            }
+
+            function updatePresetUI() {
+                for (var i = 0; i < styleChips.length; i++) {
+                    var chip = styleChips[i];
+                    if (chip.getAttribute('data-preset') === currentPresetKey) chip.classList.add('active');
+                    else chip.classList.remove('active');
+                }
+                activeStyleLabel.textContent = currentPresetKey === 'custom'
+                    ? 'Personalizada'
+                    : (PRESETS[currentPresetKey] ? PRESETS[currentPresetKey].label : 'Safada & Divertida');
+            }
+
+            function appendTyping() {
+                removeTyping();
+                var row = document.createElement('div');
+                row.className = 'msg-row model';
+                row.innerHTML = '<div class="msg-bubble typing-bubble"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span>Pensando...</span></div>';
+                typingEl = row;
+                messagesList.appendChild(row);
+                scrollToBottom();
+            }
+
+            function removeTyping() {
+                if (typingEl && typingEl.parentNode) typingEl.parentNode.removeChild(typingEl);
+                typingEl = null;
+            }
+
+            function appendMessage(role, text, isError, media) {
+                var row = document.createElement('div');
+                row.className = 'msg-row ' + role;
+
+                var bubble = document.createElement('div');
+                bubble.className = 'msg-bubble' + (isError ? ' error' : '');
+
+                if (media && media.dataUrl) {
+                    var mediaWrap = document.createElement('div');
+                    mediaWrap.className = 'msg-media';
+                    if (media.kind === 'video') {
+                        var vid = document.createElement('video');
+                        vid.src = media.dataUrl;
+                        vid.controls = true;
+                        vid.setAttribute('playsinline', '');
+                        vid.setAttribute('webkit-playsinline', '');
+                        mediaWrap.appendChild(vid);
+                    } else {
+                        var img = document.createElement('img');
+                        img.src = media.dataUrl;
+                        img.alt = media.name || 'Imagem enviada';
+                        img.addEventListener('click', function () { openLightbox(media.dataUrl); });
+                        mediaWrap.appendChild(img);
+                    }
+                    bubble.appendChild(mediaWrap);
+                }
+
+                if (text) {
+                    var content = document.createElement('div');
+                    content.innerHTML = formatText(text);
+                    bubble.appendChild(content);
+                }
+
+                var speakBtn = null;
+                if (role === 'model' && !isError && text) {
+                    var actions = document.createElement('div');
+                    actions.className = 'msg-actions';
+                    speakBtn = document.createElement('button');
+                    speakBtn.type = 'button';
+                    speakBtn.className = 'speak-btn';
+                    speakBtn.innerHTML = SVG_SPEAKER + '<span>Ouvir</span>';
+                    speakBtn.addEventListener('click', function () {
+                        try { desbloquearAudio(); } catch (e) {}
+                        speakTextAsync(text, speakBtn, bubble);
+                    });
+                    actions.appendChild(speakBtn);
+                    bubble.appendChild(actions);
+                }
+
+                row.appendChild(bubble);
+                messagesList.appendChild(row);
+                scrollToBottom();
+                return { row: row, bubble: bubble, speakBtn: speakBtn };
+            }
+
+            function showWelcome() {
+                messagesList.innerHTML = '';
+                var preset = PRESETS[currentPresetKey] || PRESETS.flirty;
+                appendMessage('model', preset.greeting, false);
+            }
+
+            function clearPendingAttachment() {
+                pendingAttachment = null;
+                if (mediaInput) mediaInput.value = '';
+                mediaPreviewBar.classList.remove('visible');
+                mediaPreviewImg.style.display = 'none';
+                mediaPreviewImg.src = '';
+                mediaPreviewVideo.style.display = 'none';
+                mediaPreviewVideo.src = '';
+                mediaPreviewName.textContent = '';
+                mediaPreviewMeta.textContent = '';
+            }
+
+            function formatBytes(bytes) {
+                if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+                return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+            }
+
+            function openLightbox(src) {
+                if (!src) return;
+                lightboxImg.src = src;
+                lightboxOverlay.classList.add('open');
+            }
+
+            function closeLightbox() {
+                lightboxOverlay.classList.remove('open');
+                lightboxImg.src = '';
+            }
+
+            async function callGeminiAPI() {
+                var apiKey = '';
+                var apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=' + apiKey;
+                var payload = {
+                    contents: chatHistory.slice(-14),
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+                var response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!response.ok) {
+                    var errorDetail = '';
+                    try {
+                        var errJson = await response.json();
+                        if (errJson && errJson.error && errJson.error.message) errorDetail = ' (' + errJson.error.message + ')';
+                    } catch (e) {}
+                    if (response.status === 413) throw new Error('Arquivo grande demais para a API.');
+                    if (response.status === 400) throw new Error('Não consegui ler esse arquivo.' + errorDetail);
+                    throw new Error('HTTP ' + response.status + ' — verifique a chave ou conexão.' + errorDetail);
+                }
+                var result = await response.json();
+                var text = result && result.candidates && result.candidates[0] &&
+                           result.candidates[0].content && result.candidates[0].content.parts &&
+                           result.candidates[0].content.parts[0] && result.candidates[0].content.parts[0].text;
+                if (!text) throw new Error('Resposta vazia da API do Gemini.');
+                return text;
+            }
+
+            async function handleSend() {
+                var rawText = userInput.value.trim();
+                var attachment = pendingAttachment;
+                if ((!rawText && !attachment) || isGenerating) return;
+
+                var promptText = rawText || 'Olhe este arquivo e comente no seu estilo.';
+
+                userInput.value = '';
+                userInput.style.height = '44px';
+                clearPendingAttachment();
+                appendMessage('user', rawText, false, attachment);
+
+                var mediaLabel = attachment ? (attachment.kind === 'video' ? '🎥 Vídeo enviado' : '📷 Imagem enviada') : '';
+                savedMessages.push({ role: 'user', text: rawText, mediaLabel: mediaLabel, timestamp: Date.now() });
+                saveChatHistory();
+
+                isGenerating = true;
+                sendBtn.disabled = true;
+
+                try { desbloquearAudio(); } catch (e) {}
+                try { pararFala(); } catch (e) {}
+
+                var userParts = [{ text: promptText }];
+                if (attachment) {
+                    userParts.push({ inlineData: { mimeType: attachment.mimeType, data: attachment.base64 } });
+                }
+
+                chatHistory.push({ role: 'user', parts: userParts });
+                appendTyping();
+
+                try {
+                    var reply = await callGeminiAPI();
+                    removeTyping();
+                    chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+                    savedMessages.push({ role: 'model', text: reply, mediaLabel: '', timestamp: Date.now() });
+                    saveChatHistory();
+
+                    var rendered = appendMessage('model', reply, false);
+                    if (autoVoiceEnabled) speakTextAsync(reply, rendered.speakBtn, rendered.bubble);
+
+                    if (autoSyncDrive && driveAccessToken) {
+                        saveMemoryToDrive(true);
+                    }
+                } catch (err) {
+                    removeTyping();
+                    var errMsg = (err && err.message) ? err.message : 'Falha ao conectar com a API.';
+                    appendMessage('model', 'Erro: ' + errMsg, true);
+                } finally {
+                    removeTyping();
+                    isGenerating = false;
+                    sendBtn.disabled = false;
+                }
+            }
+
+            function loadState() {
+                try {
+                    var sPrompt = safeGet(STORAGE_KEYS.prompt);
+                    var sPreset = safeGet(STORAGE_KEYS.preset);
+                    var sAuto = safeGet(STORAGE_KEYS.autoVoice);
+                    var sVoice = safeGet(STORAGE_KEYS.geminiVoice);
+                    var sRate = safeGet(STORAGE_KEYS.voiceRate);
+                    var sClientId = safeGet(STORAGE_KEYS.clientId);
+                    var sAutoSync = safeGet(STORAGE_KEYS.autoSync);
+                    var sUserName = safeGet(STORAGE_KEYS.userName);
+
+                    if (sPrompt) systemPrompt = sPrompt;
+                    if (sPreset && (PRESETS[sPreset] || sPreset === 'custom')) currentPresetKey = sPreset;
+                    if (sAuto !== null) autoVoiceEnabled = (sAuto === 'true');
+                    if (sVoice && GEMINI_VOICES.indexOf(sVoice) !== -1) selectedGeminiVoice = sVoice;
+                    if (sRate !== null && !isNaN(parseFloat(sRate))) voiceRate = Math.min(1.3, Math.max(0.8, parseFloat(sRate)));
+                    if (sClientId) googleClientId = sClientId;
+                    if (sAutoSync !== null) autoSyncDrive = (sAutoSync === 'true');
+                    if (sUserName) driveUserName = sUserName;
+
+                    voiceSelect.value = selectedGeminiVoice;
+                    voiceRateInput.value = String(voiceRate);
+                    googleClientIdInput.value = googleClientId;
+                    autoSyncDriveInput.checked = autoSyncDrive;
+                    updateSliderLabels();
+                    updatePresetUI();
+                    updateAutoVoiceUI();
+                    updateDriveUI();
+                    if (!loadChatHistory()) showWelcome();
+                } catch (e) {
+                    showWelcome();
+                }
+            }
+
+            // Eventos de envio
+            sendBtn.addEventListener('click', function () { handleSend(); });
+            userInput.addEventListener('input', function () {
+                userInput.style.height = 'auto';
+                userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+            });
+            userInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                }
+            });
+
+            // Eventos de anexo
+            attachBtn.addEventListener('click', function () { mediaInput.click(); });
+            mediaRemoveBtn.addEventListener('click', function () { clearPendingAttachment(); });
+            lightboxClose.addEventListener('click', closeLightbox);
+            lightboxOverlay.addEventListener('click', function (e) { if (e.target === lightboxOverlay) closeLightbox(); });
+
+            mediaInput.addEventListener('change', function () {
+                try {
+                    var file = mediaInput.files && mediaInput.files[0];
+                    if (!file) return;
+                    var mimeType = file.type || '';
+                    var isImage = mimeType.indexOf('image/') === 0;
+                    var isVideo = mimeType.indexOf('video/') === 0;
+                    if (!isImage && !isVideo) {
+                        showToast('Escolha uma imagem ou vídeo válido.');
+                        mediaInput.value = '';
+                        return;
+                    }
+                    var limit = isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+                    if (file.size > limit) {
+                        showToast(isVideo ? 'Vídeo muito grande! Limite: 12 MB.' : 'Imagem muito grande! Limite: 8 MB.');
+                        mediaInput.value = '';
+                        return;
+                    }
+                    var reader = new FileReader();
+                    reader.onload = function (ev) {
+                        try {
+                            var dataUrl = ev.target && ev.target.result;
+                            if (typeof dataUrl !== 'string' || dataUrl.indexOf(',') === -1) {
+                                showToast('Não foi possível ler o arquivo.');
+                                mediaInput.value = '';
+                                return;
+                            }
+                            pendingAttachment = {
+                                mimeType: mimeType,
+                                base64: dataUrl.split(',')[1],
+                                dataUrl: dataUrl,
+                                name: file.name || (isVideo ? 'video' : 'imagem'),
+                                size: file.size,
+                                kind: isVideo ? 'video' : 'image'
+                            };
+                            mediaPreviewName.textContent = pendingAttachment.name;
+                            mediaPreviewMeta.textContent = (isVideo ? 'Vídeo • ' : 'Imagem • ') + formatBytes(file.size);
+                            if (isVideo) {
+                                mediaPreviewImg.style.display = 'none';
+                                mediaPreviewImg.src = '';
+                                mediaPreviewVideo.src = dataUrl;
+                                mediaPreviewVideo.style.display = 'block';
+                            } else {
+                                mediaPreviewVideo.style.display = 'none';
+                                mediaPreviewVideo.src = '';
+                                mediaPreviewImg.src = dataUrl;
+                                mediaPreviewImg.style.display = 'block';
+                            }
+                            mediaPreviewBar.classList.add('visible');
+                        } catch (innerErr) {
+                            showToast('Erro ao processar a prévia.');
+                            mediaInput.value = '';
+                        }
+                    };
+                    reader.onerror = function () { showToast('Erro ao carregar arquivo.'); mediaInput.value = ''; };
+                    reader.readAsDataURL(file);
+                } catch (err) {
+                    showToast('Não foi possível abrir o arquivo.');
+                    if (mediaInput) mediaInput.value = '';
+                }
+            });
+
+            // Cabeçalho / Voz / Drive
+            headerDriveBtn.addEventListener('click', function () {
+                if (driveAccessToken) {
+                    openPersonaModal();
+                } else if (googleClientId) {
+                    connectGoogleDrive();
+                } else {
+                    openPersonaModal();
+                    showToast('Cole seu Google Client ID para conectar.');
+                }
+            });
+
+            globalStopBtn.addEventListener('click', function () { pararFala(); });
+
+            toggleAutoVoiceBtn.addEventListener('click', function () {
+                autoVoiceEnabled = !autoVoiceEnabled;
+                safeSet(STORAGE_KEYS.autoVoice, autoVoiceEnabled);
+                updateAutoVoiceUI();
+                if (!autoVoiceEnabled) pararFala();
+                showToast(autoVoiceEnabled ? 'Voz automática ativada' : 'Voz automática desativada');
+            });
+
+            for (var i = 0; i < styleChips.length; i++) {
+                styleChips[i].addEventListener('click', function () {
+                    pararFala();
+                    var key = this.getAttribute('data-preset');
+                    currentPresetKey = key;
+                    systemPrompt = PRESETS[key].prompt;
+                    safeSet(STORAGE_KEYS.preset, key);
+                    safeSet(STORAGE_KEYS.prompt, systemPrompt);
+                    updatePresetUI();
+                    showToast('Estilo ativado: ' + PRESETS[key].label);
+                });
+            }
+
+            // Modal
+            function openPersonaModal() {
+                systemPromptInput.value = systemPrompt;
+                voiceSelect.value = selectedGeminiVoice;
+                voiceRateInput.value = String(voiceRate);
+                googleClientIdInput.value = googleClientId;
+                autoSyncDriveInput.checked = autoSyncDrive;
+                updateSliderLabels();
+                updateDriveUI();
+                personaModal.classList.add('open');
+            }
+            function closePersonaModal() { personaModal.classList.remove('open'); }
+
+            openPersonaBtn.addEventListener('click', openPersonaModal);
+            closePersonaBtn.addEventListener('click', closePersonaModal);
+            cancelPersonaBtn.addEventListener('click', closePersonaModal);
+            personaModal.addEventListener('click', function (e) { if (e.target === personaModal) closePersonaModal(); });
+
+            connectDriveBtn.addEventListener('click', connectGoogleDrive);
+            disconnectDriveBtn.addEventListener('click', disconnectGoogleDrive);
+            saveDriveBtn.addEventListener('click', function () { saveMemoryToDrive(false); });
+            loadDriveBtn.addEventListener('click', loadMemoryFromDrive);
+            autoSyncDriveInput.addEventListener('change', function () {
+                autoSyncDrive = Boolean(autoSyncDriveInput.checked);
+                safeSet(STORAGE_KEYS.autoSync, autoSyncDrive);
+            });
+            googleClientIdInput.addEventListener('change', function () {
+                googleClientId = googleClientIdInput.value.trim();
+                safeSet(STORAGE_KEYS.clientId, googleClientId);
+            });
+
+            exportBackupBtn.addEventListener('click', exportBackupJson);
+            importBackupBtn.addEventListener('click', function () { importBackupInput.click(); });
+            importBackupInput.addEventListener('change', function () {
+                var file = importBackupInput.files && importBackupInput.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    try {
+                        applyMemoryPayload(JSON.parse(String(ev.target.result || '')));
+                        showToast('Backup .json restaurado!');
+                    } catch (e) {
+                        showToast('Arquivo .json inválido.');
+                    } finally {
+                        importBackupInput.value = '';
+                    }
+                };
+                reader.onerror = function () { showToast('Erro ao ler arquivo.'); importBackupInput.value = ''; };
+                reader.readAsText(file);
+            });
+
+            voiceRateInput.addEventListener('input', updateSliderLabels);
+            testVoiceBtn.addEventListener('click', function () {
+                try { desbloquearAudio(); } catch (e) {}
+                speakTextAsync(getTestPhrase(), null, null, {
+                    voiceName: voiceSelect.value,
+                    rate: parseFloat(voiceRateInput.value)
+                });
+            });
+            modalStopVoiceBtn.addEventListener('click', function () { pararFala(); });
+
+            for (var j = 0; j < presetShortcuts.length; j++) {
+                presetShortcuts[j].addEventListener('click', function () {
+                    systemPromptInput.value = PRESETS[this.getAttribute('data-modal-preset')].prompt;
+                });
+            }
+
+            resetPersonaBtn.addEventListener('click', function () {
+                currentPresetKey = 'flirty';
+                systemPrompt = PRESETS.flirty.prompt;
+                selectedGeminiVoice = 'Aoede';
+                voiceRate = 1.0;
+                systemPromptInput.value = systemPrompt;
+                voiceSelect.value = selectedGeminiVoice;
+                voiceRateInput.value = String(voiceRate);
+                updateSliderLabels();
+                safeSet(STORAGE_KEYS.preset, 'flirty');
+                safeSet(STORAGE_KEYS.prompt, systemPrompt);
+                safeSet(STORAGE_KEYS.geminiVoice, selectedGeminiVoice);
+                safeSet(STORAGE_KEYS.voiceRate, voiceRate);
+                updatePresetUI();
+                showToast('Padrão restaurado!');
+            });
+
+            savePersonaBtn.addEventListener('click', function () {
+                var newPrompt = systemPromptInput.value.trim();
+                if (!newPrompt) {
+                    showToast('O prompt não pode ficar vazio.');
+                    return;
+                }
+                systemPrompt = newPrompt;
+                var matched = 'custom';
+                for (var key in PRESETS) {
+                    if (Object.prototype.hasOwnProperty.call(PRESETS, key) && PRESETS[key].prompt === newPrompt) {
+                        matched = key;
+                        break;
+                    }
+                }
+                currentPresetKey = matched;
+                selectedGeminiVoice = voiceSelect.value || 'Aoede';
+                voiceRate = parseFloat(voiceRateInput.value);
+                googleClientId = googleClientIdInput.value.trim();
+                autoSyncDrive = Boolean(autoSyncDriveInput.checked);
+
+                safeSet(STORAGE_KEYS.preset, matched);
+                safeSet(STORAGE_KEYS.prompt, systemPrompt);
+                safeSet(STORAGE_KEYS.geminiVoice, selectedGeminiVoice);
+                safeSet(STORAGE_KEYS.voiceRate, voiceRate);
+                safeSet(STORAGE_KEYS.clientId, googleClientId);
+                safeSet(STORAGE_KEYS.autoSync, autoSyncDrive);
+
+                updatePresetUI();
+                closePersonaModal();
+                showToast('Configurações salvas!');
+            });
+
+            clearChatBtn.addEventListener('click', function () { clearModal.classList.add('open'); });
+            cancelClearBtn.addEventListener('click', function () { clearModal.classList.remove('open'); });
+            clearModal.addEventListener('click', function (e) { if (e.target === clearModal) clearModal.classList.remove('open'); });
+            confirmClearBtn.addEventListener('click', function () {
+                pararFala();
+                chatHistory = [];
+                savedMessages = [];
+                safeRemove(STORAGE_KEYS.chatHistory);
+                showWelcome();
+                clearModal.classList.remove('open');
+                showToast('Conversa limpa!');
+            });
+
+            loadState();
+        })();
+    </script>
+</body>
+</html>

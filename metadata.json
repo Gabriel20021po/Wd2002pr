@@ -1,0 +1,6 @@
+{
+  "name": "VibeAI — Chat de IA",
+  "description": "Chat com Voz e Google Drive.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
